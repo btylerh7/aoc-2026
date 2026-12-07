@@ -1,12 +1,12 @@
 package one
 
 import (
-	"bufio"
 	"cmp"
 	"fmt"
-	"os"
 	"slices"
 	"strconv"
+
+	"github.com/btylerh7/aoc-2026/internal"
 )
 
 // https://janert.me/blog/2025/go-reading-a-plain-text-file/
@@ -25,15 +25,13 @@ func Run(part int) (string, error) {
 }
 
 func readInputFile() (map[int]int, error) {
-	filename := "one/input.txt"
+	filepath := "one/input.txt"
 	containerIdCount := make(map[int]int)
-	file, err := os.Open(filename)
+	lines, err := internal.ReadInputFile(filepath)
 	if err != nil {
 		return containerIdCount, err
 	}
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		currentId := scanner.Text()
+	for _, currentId := range lines {
 		val, err := strconv.Atoi(currentId)
 		if err != nil {
 			fmt.Printf("Error converting %s to number: %v", currentId, err)
@@ -43,10 +41,6 @@ func readInputFile() (map[int]int, error) {
 			continue
 		}
 		containerIdCount[val] = 1
-	}
-	err = scanner.Err()
-	if err != nil {
-		return containerIdCount, err
 	}
 	return containerIdCount, nil
 }

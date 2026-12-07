@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/btylerh7/aoc-2026/one"
+	"github.com/btylerh7/aoc-2026/two"
 )
 
 func main() {
@@ -30,6 +31,8 @@ func main() {
 	switch exercise {
 	case 1:
 		result, err = one.Run(part)
+	case 2:
+		result, err = two.Run(part)
 	default:
 		handleErr(fmt.Sprintf("Must provide a valid exercise, got %d\n", exercise))
 
