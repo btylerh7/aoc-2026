@@ -17,6 +17,13 @@ type ContainerId struct {
 	Count int
 }
 
+func Run(part int) (string, error) {
+	if part == 1 {
+		return PartOne()
+	}
+	return PartTwo()
+}
+
 func readInputFile() (map[int]int, error) {
 	filename := "one/input.txt"
 	containerIdCount := make(map[int]int)
@@ -44,11 +51,11 @@ func readInputFile() (map[int]int, error) {
 	return containerIdCount, nil
 }
 
-func PartOne() {
+func PartOne() (string, error) {
 
 	containerIdCount, err := readInputFile()
 	if err != nil {
-		panic(err)
+		return "", err
 	}
 	containerIdSort := make([]ContainerId, 0, len(containerIdCount))
 	for k, v := range containerIdCount {
@@ -58,13 +65,13 @@ func PartOne() {
 		return cmp.Compare(b.Count, a.Count)
 	})
 	result := containerIdSort[0].Key * containerIdSort[1].Key * containerIdSort[2].Key
-	fmt.Printf("Result: %v", result)
+	return strconv.Itoa(result), nil
 }
 
-func PartTwo() {
+func PartTwo() (string, error) {
 	containerIdCount, err := readInputFile()
 	if err != nil {
-		panic(err)
+		return "", err
 	}
 	containerIdSort := make([]ContainerId, 0, len(containerIdCount))
 	for k, v := range containerIdCount {
@@ -74,5 +81,5 @@ func PartTwo() {
 		return cmp.Compare(a.Count, b.Count)
 	})
 	result := containerIdSort[0].Key * containerIdSort[1].Key * containerIdSort[2].Key
-	fmt.Printf("Result: %v", result)
+	return strconv.Itoa(result), nil
 }
