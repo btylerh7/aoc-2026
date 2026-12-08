@@ -1,0 +1,52 @@
+package two
+
+import (
+	"strings"
+	"testing"
+)
+
+type TestCase struct {
+	input    string
+	expected int
+}
+
+func TestPartOne(t *testing.T) {
+	testCases := []TestCase{
+		{"roygbv", 11},
+		{"vbgyor", 30},
+		{"vvvvvv", 35},
+	}
+	for _, tc := range testCases {
+		testInput := strings.Split(tc.input, "")
+		result, err := PartOne(&testInput)
+		if err != nil {
+			t.Errorf("Error running test case: %v", err)
+		}
+
+		if result != tc.expected {
+			t.Errorf("Expected distance of %d, got %d", tc.expected, result)
+		}
+		t.Logf("Distance: %d", result)
+
+	}
+}
+
+func TestPartTwo(t *testing.T) {
+	testCases := []TestCase{
+		{"vrvbvg", 33},
+		{"groovyyoyo", 55},
+		{"roygbvroygbvroygbv", 103},
+	}
+	for _, tc := range testCases {
+		testInput := strings.Split(tc.input, "")
+		result, err := PartTwo(&testInput)
+		if err != nil {
+			t.Errorf("Error running test case: %v", err)
+		}
+
+		if result != tc.expected {
+			t.Errorf("Expected distance of %d, got %d", tc.expected, result)
+		}
+		t.Logf("Distance: %d", result)
+	}
+}
