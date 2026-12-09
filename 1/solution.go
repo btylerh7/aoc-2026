@@ -25,7 +25,7 @@ func Run(part int) (string, error) {
 }
 
 func readInputFile() (map[int]int, error) {
-	filepath := "one/input.txt"
+	filepath := "1/input.txt"
 	containerIdCount := make(map[int]int)
 	lines, err := internal.ReadInputFile(filepath)
 	if err != nil {

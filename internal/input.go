@@ -5,6 +5,20 @@ import (
 	"os"
 )
 
+func ParseArgs(input *[]string, inputPath string) ([]string, error) {
+	var args []string
+	if input != nil {
+		args = *input
+	} else {
+		fileOutput, err := ReadInputFile(inputPath)
+		if err != nil {
+			return args, err
+		}
+		args = fileOutput
+	}
+	return args, nil
+
+}
 func ReadInputFile(filepath string) ([]string, error) {
 	var result []string
 	file, err := os.Open(filepath)

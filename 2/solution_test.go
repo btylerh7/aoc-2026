@@ -1,7 +1,6 @@
 package two
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -17,7 +16,7 @@ func TestPartOne(t *testing.T) {
 		{"vvvvvv", 35},
 	}
 	for _, tc := range testCases {
-		testInput := strings.Split(tc.input, "")
+		testInput := []string{tc.input}
 		result, err := PartOne(&testInput)
 		if err != nil {
 			t.Errorf("Error running test case: %v", err)
@@ -39,7 +38,7 @@ func TestPartTwo(t *testing.T) {
 		{"roygbvroygbvroygbv", 103},
 	}
 	for _, tc := range testCases {
-		testInput := strings.Split(tc.input, "")
+		testInput := []string{tc.input}
 		result, err := PartTwo(&testInput)
 		if err != nil {
 			t.Errorf("Error running test case: %v", err)

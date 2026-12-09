@@ -1,6 +1,7 @@
 package two
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -8,7 +9,7 @@ import (
 	"github.com/btylerh7/aoc-2026/internal"
 )
 
-func readInputFile() ([]string, error) {
+func processInputFile() ([]string, error) {
 	result, err := internal.ReadInputFile("two/input.txt")
 	var args []string
 	if err != nil {
@@ -100,36 +101,28 @@ func Run(part int) (string, error) {
 
 }
 func PartOne(input *[]string) (int, error) {
-	var args []string
 	current := Position{"r", "r"}
-	if input != nil {
-		args = *input
-	} else {
-		fileOutput, err := readInputFile()
-		if err != nil {
-			return 0, err
-		}
-		args = fileOutput
+	args, err := internal.ParseArgs(input, "2/input.txt")
+	if err != nil {
+		return 0, fmt.Errorf("Unable to parse arguments: %v", err)
 	}
-	return getDistanceFromString(args, current)
+	inputString := strings.Split(args[0], "")
+	fmt.Printf("Input string: %v\n", inputString)
+
+	return getDistanceFromString(inputString, current)
 
 }
 func PartTwo(input *[]string) (int, error) {
-	var args []string
 	current := Position{"r", "r"}
-	if input != nil {
-		args = *input
-	} else {
-		fileOutput, err := readInputFile()
-		if err != nil {
-			return 0, err
-		}
-		args = fileOutput
+	args, err := internal.ParseArgs(input, "2/input.txt")
+	if err != nil {
+		return 0, fmt.Errorf("Unable to parse arguments: %v", err)
 	}
-	slices.SortFunc(args, func(a string, b string) int {
+	inputString := strings.Split(args[0], "")
+	slices.SortFunc(inputString, func(a string, b string) int {
 		distA := distanceFrom(current.position, a)
 		distB := distanceFrom(current.position, b)
 		return distB - distA
 	})
-	return getDistanceFromString(args, current)
+	return getDistanceFromString(inputString, current)
 }
