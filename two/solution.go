@@ -1,26 +1,13 @@
 package two
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/btylerh7/aoc-2026/internal"
 )
 
-func Run(part int) (string, error) {
-	var result int
-	var err error
-	if part == 1 {
-		result, err = PartOne(nil)
-	} else {
-		result, err = PartTwo(nil)
-	}
-	if err != nil {
-		return "", err
-	}
-	return strconv.Itoa(result), nil
-
-}
 func readInputFile() ([]string, error) {
 	result, err := internal.ReadInputFile("two/input.txt")
 	var args []string
@@ -65,16 +52,6 @@ func goToWaypoint(input string, current Position) Position {
 	current.position = input
 	return current
 }
-func pointAtDistance(input string, dist int) string {
-	waypoints := "roygbv"
-	if dist == len(waypoints) {
-		return input
-	}
-	splits := strings.Split(waypoints, input)
-	newPoints := strings.Split(splits[1]+input+splits[0], "")
-	return newPoints[dist]
-
-}
 func distanceFrom(start string, end string) int {
 	waypoints := "roygbv"
 	dist := 0
@@ -100,6 +77,28 @@ func distanceFrom(start string, end string) int {
 	}
 	return dist
 }
+func getDistanceFromString(args []string, current Position) (int, error) {
+	for _, waypoint := range args {
+		current = goToWaypoint(waypoint, current)
+	}
+	dist := len(current.currentVal) - 1
+	return dist, nil
+
+}
+func Run(part int) (string, error) {
+	var result int
+	var err error
+	if part == 1 {
+		result, err = PartOne(nil)
+	} else {
+		result, err = PartTwo(nil)
+	}
+	if err != nil {
+		return "", err
+	}
+	return strconv.Itoa(result), nil
+
+}
 func PartOne(input *[]string) (int, error) {
 	var args []string
 	current := Position{"r", "r"}
@@ -112,15 +111,10 @@ func PartOne(input *[]string) (int, error) {
 		}
 		args = fileOutput
 	}
-	for _, waypoint := range args {
-		current = goToWaypoint(waypoint, current)
-	}
-	dist := len(current.currentVal) - 1
-	return dist, nil
+	return getDistanceFromString(args, current)
 
 }
 func PartTwo(input *[]string) (int, error) {
-	return 0, nil
 	var args []string
 	current := Position{"r", "r"}
 	if input != nil {
@@ -132,9 +126,10 @@ func PartTwo(input *[]string) (int, error) {
 		}
 		args = fileOutput
 	}
-	newInput := ""
-	for _, letter := range args {
-
-	}
-
+	slices.SortFunc(args, func(a string, b string) int {
+		distA := distanceFrom(current.position, a)
+		distB := distanceFrom(current.position, b)
+		return distB - distA
+	})
+	return getDistanceFromString(args, current)
 }

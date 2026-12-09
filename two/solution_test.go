@@ -33,6 +33,7 @@ func TestPartOne(t *testing.T) {
 
 func TestPartTwo(t *testing.T) {
 	testCases := []TestCase{
+		{"rybryb", 32},
 		{"vrvbvg", 33},
 		{"groovyyoyo", 55},
 		{"roygbvroygbvroygbv", 103},
