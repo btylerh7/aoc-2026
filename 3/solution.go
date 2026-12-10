@@ -27,7 +27,18 @@ func PartOne(input *[]string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	return checkForSquares(args, false)
 
+}
+func PartTwo(input *[]string) (int, error) {
+	args, err := internal.ParseArgs(input, "3/input.txt")
+	if err != nil {
+		return 0, err
+	}
+	return checkForSquares(args, true)
+}
+
+func checkForSquares(args []string, includeRotated bool) (int, error) {
 	width := len(args[0])
 	height := len(args)
 
@@ -41,64 +52,81 @@ func PartOne(input *[]string) (int, error) {
 			break
 		}
 
-		// rowSplit := strings.Split(row, "")
 		for columnIndex, column := range row {
 			if column != '#' {
 				continue
 			}
-			for i := columnIndex + 1; i < width; i++ {
-				s := SquareCheck{i, row, rowIndex, columnIndex, args, height}
-				if checkSquare(s) {
+
+			// Check Normal Square
+			for col := columnIndex + 1; col < width; col++ {
+				if checkSquare(col, rowIndex, columnIndex, args) {
 					squareCount += 1
 				}
 
 			}
+
+			if !includeRotated {
+				continue
+			}
+			for row := rowIndex + 1; row < height; row++ {
+				for col := columnIndex + 1; col < width; col++ {
+					if args[row][col] != '#' {
+						continue
+					}
+					checkRotatedSquare(row, col, columnIndex, rowIndex, args)
+				}
+			}
 		}
 	}
 	return squareCount, nil
+
 }
 
-type SquareCheck struct {
-	start       int
-	row         string
-	rowIndex    int
-	columnIndex int
-	args        []string
-	height      int
-}
+func checkRotatedSquare(startRow int, startCol int, rowIndex int, columnIndex int, args []string) bool {
+	dx := startRow - rowIndex
+	dy := startCol - columnIndex
+	height := len(args)
+	width := len(args[0])
 
-func checkRotatedSquare(s SquareCheck) bool {
+	bottomRightRow := startRow + dx
+	bottomRightCol := startCol - dy
+	bottomLeftCol := bottomRightCol - dx
+	bottomLeftRow := bottomRightRow - dy
+
+	// Already have top left, top right at this point
+	if bottomRightRow > height || bottomRightCol > width || args[bottomRightRow][bottomRightCol] != '#' {
+		return false
+	}
+	if bottomLeftCol < 0 || bottomLeftRow < 0 || args[bottomLeftRow][bottomLeftCol] != '#' {
+		return false
+	}
 
 	return true
 }
 
-func checkSquare(s SquareCheck) bool {
-	// Not a tree
-	if s.row[s.start] != '#' {
+func checkSquare(start int, rowIndex int, columnIndex int, args []string) bool {
+	leftCol := columnIndex
+	rightCol := start
+	squareWidth := rightCol - leftCol
+	topRow := rowIndex
+	bottomRow := topRow + squareWidth
+
+	if len(args) <= bottomRow {
 		return false
 	}
 
-	// Check for trees on the bottom of the square
-	bottomRowIndex := s.rowIndex + (s.start - s.columnIndex)
-
-	// If there's not enough rows left to make a square
-	if bottomRowIndex >= s.height {
+	if args[topRow][leftCol] != '#' {
 		return false
 	}
-	bottomRowOfSquare := s.args[bottomRowIndex]
-
-	// bottom left
-	if bottomRowOfSquare[s.start] != '#' {
+	if args[topRow][rightCol] != '#' {
 		return false
 	}
-
-	// bottom right
-	if bottomRowOfSquare[s.columnIndex] != '#' {
+	if args[bottomRow][leftCol] != '#' {
+		return false
+	}
+	if args[bottomRow][rightCol] != '#' {
 		return false
 	}
 	return true
 
-}
-func PartTwo(input *[]string) (int, error) {
-	return 0, nil
 }
