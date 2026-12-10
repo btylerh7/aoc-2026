@@ -73,7 +73,9 @@ func checkForSquares(args []string, includeRotated bool) (int, error) {
 					if args[row][col] != '#' {
 						continue
 					}
-					checkRotatedSquare(row, col, columnIndex, rowIndex, args)
+					if checkRotatedSquare(row, col, rowIndex, columnIndex, args) {
+						squareCount += 1
+					}
 				}
 			}
 		}
@@ -82,22 +84,36 @@ func checkForSquares(args []string, includeRotated bool) (int, error) {
 
 }
 
+type Point struct {
+	x int
+	y int
+}
+
 func checkRotatedSquare(startRow int, startCol int, rowIndex int, columnIndex int, args []string) bool {
-	dx := startRow - rowIndex
-	dy := startCol - columnIndex
+	dx := startCol - columnIndex
+	dy := startRow - rowIndex
 	height := len(args)
 	width := len(args[0])
 
-	bottomRightRow := startRow + dx
-	bottomRightCol := startCol - dy
-	bottomLeftCol := bottomRightCol - dx
-	bottomLeftRow := bottomRightRow - dy
+	bottomRight := Point{
+		x: startCol - dy,
+		y: startRow + dx,
+	}
+	bottomLeft := Point{
+		x: bottomRight.x - dx,
+		y: bottomRight.y - dy,
+	}
 
-	// Already have top left, top right at this point
-	if bottomRightRow > height || bottomRightCol > width || args[bottomRightRow][bottomRightCol] != '#' {
+	if bottomRight.x < 0 || bottomRight.y < 0 || bottomLeft.x < 0 || bottomLeft.y < 0 {
 		return false
 	}
-	if bottomLeftCol < 0 || bottomLeftRow < 0 || args[bottomLeftRow][bottomLeftCol] != '#' {
+	if bottomRight.x >= width || bottomRight.y >= height || bottomLeft.x >= width || bottomLeft.y >= height {
+		return false
+	}
+	if args[bottomRight.y][bottomRight.x] != '#' {
+		return false
+	}
+	if args[bottomLeft.y][bottomLeft.x] != '#' {
 		return false
 	}
 
