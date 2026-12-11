@@ -1,6 +1,7 @@
 package four
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -40,18 +41,25 @@ func getMinInstructionCount(input string) int {
 
 func findIdealSequence(input string) string {
 	inputArray := strings.Split(input, "")
-	availableLetters := []string{}
+	availableLetters := map[string]int{}
 	for _, letter := range inputArray {
 		if letter != "?" {
-			availableLetters = append(availableLetters, letter)
+
+			availableLetters[letter] += 1
+			// availableLetters = append(availableLetters, letter)
 		}
 	}
 	if len(availableLetters) == 1 {
-		return availableLetters[0]
+		res := ""
+		for k := range availableLetters {
+			res = k
+		}
+		return res
 	}
 	if len(availableLetters) == 0 {
 		return "r"
 	}
+	fmt.Printf("%v", availableLetters)
 	return ""
 
 }
