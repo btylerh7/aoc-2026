@@ -2,6 +2,7 @@ package five
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,9 +31,13 @@ type MicrowaveProgram struct {
 	commands []string
 }
 
+type MicrowaveCommand struct {
+	cmd   string
+	count int
+}
+
 func runCommand(cmd string, input int) (int, error) {
-	stripped := strings.Replace(cmd, "[", "", 1)
-	finalCmd := strings.Replace(stripped, "]", "", 1)
+	finalCmd := stripBrackets(cmd)
 
 	switch {
 	case finalCmd[0] == '*':
@@ -47,7 +52,8 @@ func runCommand(cmd string, input int) (int, error) {
 		if err != nil {
 			return input, err
 		}
-		return input / count, nil
+		rounded := math.Floor(float64(input / count))
+		return int(rounded), nil
 	case strings.Contains(finalCmd, "->"):
 		cmds := strings.Split(finalCmd, "->")
 		a := cmds[0]
@@ -80,28 +86,44 @@ func runCommand(cmd string, input int) (int, error) {
 
 	default:
 
-		count, err := strconv.Atoi(finalCmd)
+		strInput := strconv.Itoa(input)
+		result, err := strconv.Atoi(strInput + finalCmd)
 		if err != nil {
 			return input, err
-
 		}
-		return input + count, nil
+
+		return result, nil
 
 	}
+}
+
+func isNum(check string) bool {
+	_, err := strconv.Atoi(check)
+	return err == nil
+}
+func stripBrackets(cmd string) string {
+	stripped := strings.Replace(cmd, "[", "", 1)
+	finalCmd := strings.Replace(stripped, "]", "", 1)
+	return finalCmd
+
 }
 
 func makeCmdList(options []string) []string {
 	result := []string{}
 	for i := range len(options) {
 		if slices.Contains(result, options[i]) == false {
-
 			result = append(result, options[i])
 		}
 		for j := range len(options) {
+			// TODO sort before adding?
+			twoItemsSlice := []string{options[i], options[j]}
+			slices.Sort(twoItemsSlice)
 			twoItems := fmt.Sprintf("%s %s", options[i], options[j])
 			if slices.Contains(result, twoItems) != true {
 				result = append(result, twoItems)
 				for k := range len(options) {
+					threeItemsSlice := []string{options[i], options[j], options[k]}
+					slices.Sort(threeItemsSlice)
 					threeItems := fmt.Sprintf("%s %s %s", options[i], options[j], options[k])
 					if slices.Contains(result, threeItems) != true {
 						result = append(result, threeItems)
@@ -113,15 +135,51 @@ func makeCmdList(options []string) []string {
 	return result
 }
 
+func countPrograms(input []string) ([]MicrowaveCommand, error) {
+	result := []MicrowaveCommand{}
+	temp := []int{}
+	for _, cmd := range input {
+		current := 0
+		for currentCmd := range strings.SplitSeq(cmd, " ") {
+			count, err := runCommand(currentCmd, current)
+			if err != nil {
+				return []MicrowaveCommand{}, err
+			}
+			current = count
+		}
+		if !slices.Contains(temp, current) {
+			temp = append(temp, current)
+			result = append(result, MicrowaveCommand{cmd, current})
+		}
+	}
+
+	slices.SortFunc(result, func(a, b MicrowaveCommand) int {
+		return a.count - b.count
+	})
+
+	return result, nil
+
+}
+
 func PartOne(input *[]string) (int, error) {
-	args, err := internal.ParseArgs(input, "3/input.txt")
+	args, err := internal.ParseArgs(input, "5/input.txt")
 	if err != nil {
 		return 0, err
 	}
-	program := MicrowaveProgram{0, args}
-	fmt.Printf("%v", program)
 
-	return 0, nil
+	cmds := strings.Split(args[0], " ")
+	cmdList := makeCmdList(cmds)
+	result, err := countPrograms(cmdList)
+	if err != nil {
+		return 0, err
+	}
+	total := 0
+	for _, prog := range result {
+		fmt.Printf("%d: %s\n", prog.count, prog.cmd)
+		total += prog.count
+	}
+
+	return total, nil
 
 }
 func PartTwo(input *[]string) (int, error) {

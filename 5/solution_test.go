@@ -86,7 +86,7 @@ func TestPartOne(t *testing.T) {
 		{"[9] [*9] [/2] [1->9] [oct] [bksp]", 4268},
 	}
 	for _, tc := range testCases {
-		inp := strings.Split(tc.input, " ")
+		inp := []string{tc.input}
 		result, err := PartOne(&inp)
 		if err != nil {
 			t.Errorf("Error happened in running test: %v", err)

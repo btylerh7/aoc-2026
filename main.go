@@ -8,6 +8,7 @@ import (
 	"github.com/btylerh7/aoc-2026/1"
 	"github.com/btylerh7/aoc-2026/2"
 	"github.com/btylerh7/aoc-2026/3"
+	"github.com/btylerh7/aoc-2026/5"
 )
 
 func main() {
@@ -36,6 +37,8 @@ func main() {
 		result, err = two.Run(part)
 	case 3:
 		result, err = three.Run(part)
+	case 5:
+		result, err = five.Run(part)
 	default:
 		handleErr(fmt.Sprintf("Must provide a valid exercise, got %d\n", exercise))
 
