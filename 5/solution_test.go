@@ -24,15 +24,16 @@ func TestCommands(t *testing.T) {
 		{"[1] [*2] [/2] [11] [1->2] [bksp] [20] [oct]", 26},
 	}
 	for _, tc := range testCases {
-		fin := 0
-		for cmd := range strings.SplitSeq(tc.input, " ") {
-			result, err := runCommand(cmd, fin)
-			if err != nil {
-				t.Errorf("Error happened: %v", err)
-			}
-			fin = result
-
+		program := MicrowaveProgram{0, []MicrowaveCommand{}}
+		fin, err := program.runCommand(tc.input)
+		if err != nil {
+			t.Errorf("Error happened: %v", err)
 		}
+		// for cmd := range strings.SplitSeq(tc.input, " ") {
+		// 	result, err := runCommand(cmd, fin)
+		// 	fin = result
+		//
+		// }
 		if fin != tc.output {
 			t.Errorf("Expected %d, got %d", tc.output, fin)
 		}
@@ -71,12 +72,28 @@ func TestMakeCommands(t *testing.T) {
 		},
 	}
 	for _, tc := range testCases {
-		result := makeCmdList(tc.input)
-		for _, res := range result {
-			t.Logf("%s\n", res)
+		program := MicrowaveProgram{0, []MicrowaveCommand{}}
+		err := program.buildCommandListV2(tc.input, 3)
+		if err != nil {
+			t.Errorf("Error making cmd list: %v", err)
 		}
-		if slices.Compare(result, tc.output) != 0 {
-			t.Errorf("Not match %s \n%s", result, tc.output)
+		program.filterUniqueNumbers()
+		outputCheck := []string{}
+		for _, cmd := range program.Commands {
+			t.Logf("%s, %d\n", cmd.cmd, cmd.count)
+			if cmd.count == 0 {
+				continue
+			}
+			outputCheck = append(outputCheck, strings.ReplaceAll(cmd.cmd, " ", ""))
+		}
+		if len(outputCheck) == 0 {
+			t.Errorf("Nothing found...")
+		}
+		if slices.Compare(outputCheck, tc.output) != 0 {
+			for i := range len(outputCheck) - 1 {
+				t.Logf("Expected %s, got %s", tc.output[i], outputCheck[i])
+			}
+			t.Errorf("Not match %s \n%s", outputCheck, tc.output)
 		}
 
 	}
