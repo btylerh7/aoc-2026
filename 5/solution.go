@@ -1,7 +1,6 @@
 package five
 
 import (
-	"fmt"
 	"math"
 	"slices"
 	"strconv"
@@ -10,10 +9,7 @@ import (
 	"github.com/btylerh7/aoc-2026/internal"
 )
 
-type MicrowaveProgram struct {
-	Total    int
-	Commands []MicrowaveCommand
-}
+type MicrowaveProgram struct{}
 
 func (mp *MicrowaveProgram) isNum(check string) bool {
 	_, err := strconv.Atoi(check)
@@ -27,220 +23,111 @@ func (mp *MicrowaveProgram) stripBrackets(cmd string) string {
 }
 
 // Runs a specified command (ex. "[9] [*9]") and returns the final result
-func (mp *MicrowaveProgram) runCommand(input string) (int, error) {
-	maxCount := 10000
-	total := 0
-	for command := range strings.SplitSeq(input, " ") {
-		cmd := mp.stripBrackets(command)
+func (mp *MicrowaveProgram) runCommand(input string, current int) (int, error) {
+	cmd := mp.stripBrackets(input)
 
-		switch {
-		case cmd[0] == '*':
-			noMult := strings.Replace(cmd, "*", "", 1)
-			count, err := strconv.Atoi(noMult)
-			if err != nil {
-				return 0, err
-			}
-			newTotal := total * count
-			if newTotal < maxCount {
-				total = newTotal
-			}
-		case cmd[0] == '/':
-			count, err := strconv.Atoi(strings.Replace(cmd, "/", "", 1))
-			if err != nil {
-				return 0, err
-			}
-			rounded := math.Floor(float64(total / count))
-			newTotal := int(rounded)
-			if newTotal < maxCount {
-				total = newTotal
-			}
-			total = int(rounded)
-		case strings.Contains(cmd, "->"):
-			cmds := strings.Split(cmd, "->")
-			a := cmds[0]
-			b := cmds[1]
-			currentValString := strconv.Itoa(total)
-			result := strings.ReplaceAll(currentValString, a, b)
-			resultInt, err := strconv.Atoi(result)
-			if err != nil {
-				return 0, err
-			}
-			if resultInt < maxCount {
-				total = resultInt
-			}
-		case cmd == "oct":
-			result := strconv.FormatInt(int64(total), 8)
-			resultInt, err := strconv.Atoi(result)
-			if err != nil {
-				return 0, err
-			}
-			if resultInt < maxCount {
-				total = resultInt
-			}
-		case cmd == "bksp":
-			if total < 10 {
-				return 0, nil
-			}
-			strCmd := strconv.Itoa(total)
-			replaced := strCmd[:len(strCmd)-1]
-			result, err := strconv.Atoi(replaced)
-			if err != nil {
-				return 0, err
-			}
-			if result < maxCount {
-				total = result
-			}
-
-		default:
-			strInput := strconv.Itoa(total)
-			result, err := strconv.Atoi(strInput + cmd)
-			if err != nil {
-				return 0, err
-			}
-
-			if result < maxCount {
-				total = result
-			}
-
+	switch {
+	case cmd[0] == '*':
+		noMult := strings.Replace(cmd, "*", "", 1)
+		count, err := strconv.Atoi(noMult)
+		if err != nil {
+			return 0, err
 		}
+		return current * count, nil
+	case cmd[0] == '/':
+		count, err := strconv.Atoi(strings.Replace(cmd, "/", "", 1))
+		if err != nil {
+			return 0, err
+		}
+		rounded := math.Floor(float64(current / count))
+		return int(rounded), nil
+	case strings.Contains(cmd, "->"):
+		cmds := strings.Split(cmd, "->")
+		a := cmds[0]
+		b := cmds[1]
+		currentValString := strconv.Itoa(current)
+		result := strings.ReplaceAll(currentValString, a, b)
+		resultInt, err := strconv.Atoi(result)
+		if err != nil {
+			return 0, err
+		}
+		return resultInt, nil
+	case cmd == "oct":
+		result := strconv.FormatInt(int64(current), 8)
+		resultInt, err := strconv.Atoi(result)
+		if err != nil {
+			return 0, err
+		}
+		return resultInt, nil
+	case cmd == "bksp":
+		if current < 10 {
+			return 0, nil
+		}
+		strCmd := strconv.Itoa(current)
+		replaced := strCmd[:len(strCmd)-1]
+		result, err := strconv.Atoi(replaced)
+		if err != nil {
+			return 0, err
+		}
+		return result, nil
 
+	default:
+		strInput := strconv.Itoa(current)
+		result, err := strconv.Atoi(strInput + cmd)
+		if err != nil {
+			return 0, err
+		}
+		return result, nil
 	}
-	return total, nil
-}
-
-func spamButton(buttons []string) int {
 
 }
 
-// [9] [*9] [/2] [1->9] [oct] [bksp]
-func (mp *MicrowaveProgram) buildCommandListV2(options []string, maxButtons int) error {
-	result := []string{}
-	counts := []int{}
-	for i := range len(options) {
-		res := []string{}
-		currentTot := 0
-		for {
-			res = append(res, options[i])
-			fmt.Println(strings.Join(res, " "))
-			tot, err := mp.runCommand(strings.Join(res, " "))
+type state struct {
+	value int
+	step  int
+}
+
+// Originally, I did way overcomplicate this. But then I saw some other solutions and figured out a better way
+// Other solution that inspired me: https://www.youtube.com/watch?v=6Sd30nRr56I
+// How breath first search works: https://www.youtube.com/watch?v=xlVX7dXLS64
+func (mp MicrowaveProgram) breadthFirstSearch(buttons []string, part int) (int, error) {
+	queue := []state{{0, 0}}
+
+	seen1 := []int{}
+	seen2 := []int{}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		for _, button := range buttons {
+			nextVal, err := mp.runCommand(button, current.value)
 			if err != nil {
-				return err
+				return 0, err
 			}
-			fmt.Println(tot)
-			if tot == currentTot {
-				break
+			if slices.Contains(seen2, nextVal) || nextVal > 9999 {
+				continue
 			}
-			if slices.Contains(counts, tot) {
-				break
+			if current.step+1 <= 3 {
+				seen1 = append(seen1, nextVal)
 			}
-			result = append(result, strings.Join(res, " "))
-			counts = append(counts, tot)
-
+			seen2 = append(seen2, nextVal)
+			queue = append(queue, state{nextVal, current.step + 1})
 		}
-		res = []string{}
-		res = append(res, options[i])
-		for j := range len(options) {
-			res = append(res, options[j])
-			fmt.Println(strings.Join(res, " "))
-			tot, err := mp.runCommand(strings.Join(res, " "))
-			if err != nil {
-				return err
-			}
-			fmt.Println(tot)
-			if tot == currentTot {
-				break
-			}
-			if slices.Contains(counts, tot) {
-				break
-			}
-			result = append(result, strings.Join(res, " "))
-			counts = append(counts, tot)
 
-		}
 	}
-	final := []MicrowaveCommand{}
-	for i := range len(result) {
-		final = append(final, MicrowaveCommand{result[i], counts[i]})
+	total1 := 0
+	total2 := 0
+	for _, val := range seen1 {
+		total1 += val
 	}
-	mp.Commands = final
-	return nil
-}
+	for _, val := range seen2 {
+		total2 += val
+	}
 
-// Takes a list of possible options (ex. [9] [*9] [/2]) and returns all the possible combinations of commands
-func (mp *MicrowaveProgram) buildCommandList(options []string) error {
-	result := []string{}
-	counts := []int{}
-	for i := range len(options) {
-		if slices.Contains(result, options[i]) == false {
-			result = append(result, options[i])
-			cmdRes, err := mp.runCommand(result[len(result)-1])
-			if err != nil {
-				return err
-			}
-			counts = append(counts, cmdRes)
-		}
-		for j := range len(options) {
-			twoItemsSlice := []string{options[i], options[j]}
-			slices.Sort(twoItemsSlice)
-			twoItems := fmt.Sprintf("%s %s", options[i], options[j])
-			if slices.Contains(result, twoItems) != true {
-				result = append(result, twoItems)
-				cmdRes, err := mp.runCommand(result[len(result)-1])
-				if err != nil {
-					return err
-				}
-				counts = append(counts, cmdRes)
-
-				for k := range len(options) {
-					threeItemsSlice := []string{options[i], options[j], options[k]}
-					slices.Sort(threeItemsSlice)
-					threeItems := fmt.Sprintf("%s %s %s", options[i], options[j], options[k])
-					if slices.Contains(result, threeItems) != true {
-						result = append(result, threeItems)
-						cmdRes, err := mp.runCommand(result[len(result)-1])
-						if err != nil {
-							return err
-						}
-						counts = append(counts, cmdRes)
-					}
-				}
-			}
-		}
+	if part == 1 {
+		return total1, nil
 	}
-	final := []MicrowaveCommand{}
-	for i := range len(result) {
-		final = append(final, MicrowaveCommand{result[i], counts[i]})
-	}
-	mp.Commands = final
-	return nil
+	return total2, nil
 
-}
-func (mp *MicrowaveProgram) filterUniqueNumbers() {
-	input := mp.Commands
-	result := []MicrowaveCommand{}
-	temp := []int{}
-	for _, cmd := range input {
-		if !slices.Contains(temp, cmd.count) {
-			result = append(result, cmd)
-			temp = append(temp, cmd.count)
-		}
-	}
-	slices.SortFunc(result, func(a, b MicrowaveCommand) int {
-		return a.count - b.count
-	})
-	mp.Commands = result
-}
-
-func (mp *MicrowaveProgram) getCommandTotal() {
-	for _, cmd := range mp.Commands {
-		fmt.Printf("%d: %s\n", cmd.count, cmd.cmd)
-		mp.Total += cmd.count
-	}
-}
-
-type MicrowaveCommand struct {
-	cmd   string
-	count int
 }
 
 func Run(part int) (string, error) {
@@ -266,21 +153,25 @@ func PartOne(input *[]string) (int, error) {
 	}
 
 	cmds := strings.Split(args[0], " ")
-	program := MicrowaveProgram{0, []MicrowaveCommand{}}
-	err = program.buildCommandList(cmds)
+	program := MicrowaveProgram{}
+	total, err := program.breadthFirstSearch(cmds, 1)
 	if err != nil {
 		return 0, err
 	}
-	program.filterUniqueNumbers()
-	program.getCommandTotal()
-
-	return program.Total, nil
+	return total, nil
 
 }
 func PartTwo(input *[]string) (int, error) {
-	// args, err := internal.ParseArgs(input, "3/input.txt")
-	// if err != nil {
-	// 	return 0, err
-	// }
-	return 0, nil
+	args, err := internal.ParseArgs(input, "5/input.txt")
+	if err != nil {
+		return 0, err
+	}
+
+	cmds := strings.Split(args[0], " ")
+	program := MicrowaveProgram{}
+	total, err := program.breadthFirstSearch(cmds, 2)
+	if err != nil {
+		return 0, err
+	}
+	return total, nil
 }
