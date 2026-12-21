@@ -5,6 +5,17 @@ import (
 	"os"
 )
 
+func Filter[T any](s []T, f func(t T) bool) []T {
+	result := []T{}
+	for _, item := range s {
+		if f(item) == true {
+			result = append(result, item)
+		}
+	}
+	return result
+
+}
+
 func ParseArgs(input *[]string, inputPath string) ([]string, error) {
 	var args []string
 	if input != nil {
