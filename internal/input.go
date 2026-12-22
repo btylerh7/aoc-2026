@@ -2,8 +2,22 @@ package internal
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 )
+
+func Find[T any](s []T, f func(t T) bool) (T, error) {
+	var result T
+	for _, item := range s {
+		if f(item) == true {
+			result = item
+			return result, nil
+
+		}
+	}
+	return result, fmt.Errorf("Unable to find item")
+
+}
 
 func Filter[T any](s []T, f func(t T) bool) []T {
 	result := []T{}

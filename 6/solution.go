@@ -2,6 +2,7 @@ package six
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -45,99 +46,131 @@ func getPoints(instructions []string) (Points, error) {
 
 }
 
-func buildGrid(puzzle Puzzle) {
-	points := puzzle.points
+// Puzzle already has points
+func getCenterCoord(p Puzzle) (int, error) {
+	points := p.points
 	keys := []int{}
 	for key := range points {
 		keys = append(keys, key)
 	}
-	slices.SortFunc(keys, func(a, b int) int {
-		return len(points[a]) - len(points[b])
+	squareSize := int(math.Sqrt(float64(len(keys))))
+	fmt.Println("Grid")
+	grid := make([][]int, squareSize)
+	for i := range squareSize {
+		grid[i] = make([]int, squareSize)
+		fmt.Printf("%v\n", grid[i])
+	}
+	firstCorner, err := internal.Find(keys, func(key int) bool {
+		return len(points[key]) == 2
 	})
-	corners := []int{}
-	edges := []int{}
-	insides := []int{}
-	for _, i := range keys {
-		fmt.Printf("%d: %v\n", i, points[i])
-		switch len(points[i]) {
-		case 2:
-			corners = append(corners, i)
-		case 3:
-			edges = append(edges, i)
-
-		case 4:
-			insides = append(insides, i)
-
-		default:
-			fmt.Printf("What?\n")
-
-		}
+	if err != nil {
+		return 0, fmt.Errorf("Uhhh... No corner piece found...")
 	}
-	puzzle.corners = corners
-	puzzle.edges = edges
-	puzzle.insides = insides
-	puzzle.remainingCorners = corners
-	edgeRows := buildEdges(puzzle)
 
-	for _, row := range edgeRows {
-		fmt.Printf("%v\n", row)
-	}
-	// squareLength := 2 + (len(edges) / 4)
+	seenPoints := []int{}
 
-}
+	// [4 0 0]
+	// [0 0 0]
+	// [0 0 0]
 
-func buildEdges(p Puzzle) [][]int {
-	edges := [][]int{}
-	for {
-		fmt.Printf("Remaining corners: %v\n", p.remainingCorners)
-		if len(p.remainingCorners) == 0 {
-			break
-		}
-		for _, i := range p.points[p.remainingCorners[0]] {
-			if len(p.remainingCorners) == 0 {
-				break
+	grid[0][0] = firstCorner
+	seenPoints = append(seenPoints, firstCorner)
+
+	// [4 9 0]
+	// [1 0 0]
+	// [0 0 0]
+	grid[0][1] = points[firstCorner][0]
+	grid[1][0] = points[firstCorner][1]
+
+	// 4, 1, 9
+	seenPoints = append(seenPoints, points[firstCorner]...)
+	fmt.Printf("Square size is %d\n", squareSize)
+
+	for row := range squareSize {
+		for col := range squareSize {
+			if row == 0 && col == 0 {
+				continue
 			}
-			row := []int{p.remainingCorners[0]}
-			if len(p.remainingCorners) == 1 {
-				p.remainingCorners = []int{}
-			}
-			if len(p.remainingCorners) > 1 {
-				p.remainingCorners = p.remainingCorners[1:]
-			}
-			row = append(row, i)
-			for {
-				fmt.Printf("Current row: %v\n", row)
-				// Ex. Last Point is 9,
-				lastItem := row[len(row)-1]
-				// Everything connected to the current point, ex. 6, 2, and 5
-				edgePoint := p.points[lastItem]
-				nextPoint := internal.Filter(edgePoint, func(i int) bool {
-					// Not
-					return slices.Contains(p.edges, i) && !slices.Contains(row, i)
-				})
-				fmt.Printf("Next point: %v\n", nextPoint)
-				// If there are no more edges, it must be a corner
-				if len(nextPoint) < 1 {
-					// Find which of the three connected pieces is a corner
-					cornerPiece := internal.Filter(edgePoint, func(i int) bool {
-						return slices.Contains(p.remainingCorners, i)
-					})
-					if len(cornerPiece) > 0 {
-						row = append(row, cornerPiece[0])
-						// Delete the corner from the remaining corners
-						p.remainingCorners = slices.DeleteFunc(p.remainingCorners, func(j int) bool {
-							return j == cornerPiece[0]
-						})
+			currentValue := grid[row][col]
+			fmt.Printf("Checking %d at row %d, col %d\n", currentValue, row, col)
+			currentNeighbors := points[currentValue]
+			switch len(currentNeighbors) {
+			case 2:
+				for _, neighbor := range currentNeighbors {
+					if slices.Contains(seenPoints, neighbor) {
+						continue
 					}
-					break
+					if row == squareSize-1 && col == 0 {
+						grid[row][col+1] = neighbor
+					}
+
 				}
-				row = append(row, nextPoint[0])
+
+			case 3:
+
+				// fmt.Printf("Found edge piece: %d\n", currentValue)
+				for _, neighbor := range currentNeighbors {
+					if slices.Contains(seenPoints, neighbor) {
+						continue
+					}
+					nextLen := len(points[neighbor])
+					isEdge := nextLen == 2 || nextLen == 3
+					switch {
+					// Top edge
+					case row == 0 && col != 0:
+						if isEdge {
+							grid[row][col+1] = neighbor
+						} else {
+							grid[row+1][col] = neighbor
+						}
+					// Right edge
+					case col == squareSize-1:
+						if isEdge {
+							grid[row+1][col] = neighbor
+						} else {
+							grid[row][col-1] = neighbor
+						}
+					// Bottom edge
+					case row == squareSize-1:
+						if isEdge {
+							grid[row][col+1] = neighbor
+						} else {
+							grid[row-1][col] = neighbor
+						}
+					// Left edge
+					default:
+						if isEdge {
+							grid[row+1][col] = neighbor
+						} else {
+							grid[row][col+1] = neighbor
+						}
+					}
+
+				}
+			default:
+				for _, neighbor := range currentNeighbors {
+					if slices.Contains(seenPoints, neighbor) {
+						continue
+					}
+					diagonalUp := grid[row-1][col+1]
+					if slices.Contains(points[diagonalUp], neighbor) {
+						grid[row][col+1] = neighbor
+					} else {
+						grid[row+1][col] = neighbor
+					}
+				}
 			}
-			edges = append(edges, row)
+			seenPoints = append(seenPoints, currentValue)
 
 		}
 	}
-	return edges
+	fmt.Println("Results")
+	for _, row := range grid {
+		fmt.Printf("%v\n", row)
+
+	}
+	centerCoord := ((squareSize - 1) / 2)
+	return grid[centerCoord][centerCoord], nil
 }
 func Run(part int) (string, error) {
 	var result int
@@ -165,24 +198,11 @@ func PartOne(input *[]string) (int, error) {
 		return 0, err
 	}
 	puzzle := Puzzle{points, []int{}, []int{}, []int{}, []int{}}
-	buildGrid(puzzle)
-	// for point, neighbors := range points {
-	// 	fmt.Printf("%d: %v\n", point, neighbors)
-	// }
-	longestIndex := 0
-	longestCount := 0
-	for point, neighbors := range points {
-		// if len(neighbors) > 4 {
-		// 	fmt.Println("Greater than 4")
-		// }
-		if len(neighbors) > longestCount {
-			longestCount = len(neighbors)
-			longestIndex = point
-		}
+	result, err := getCenterCoord(puzzle)
+	if err != nil {
+		return 0, err
 	}
-
-	fmt.Printf("Longest: %d: %v\n", longestIndex, points[longestIndex])
-	return longestIndex, nil
+	return result, nil
 
 }
 func PartTwo(input *[]string) (int, error) {
